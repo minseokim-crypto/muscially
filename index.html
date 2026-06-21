@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musically - 뮤지컬 제작자를 위한 관객 분석 플랫폼</title>
+    <meta name="description" content="뮤지컬 관객의 리뷰와 선호도를 한곳에서 수집하고 AI로 분석하여 제작자에게 깊이 있는 통찰을 제공하는 플랫폼">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- App Container -->
+    <div id="app-container">
+        <!-- Background Ambient Glows -->
+        <div class="ambient-glow glow-1"></div>
+        <div class="ambient-glow glow-2"></div>
+        <div class="ambient-glow glow-3"></div>
+
+        <!-- AUTH SCREEN (Login / Signup) -->
+        <div id="auth-screen" class="view-screen">
+            <div class="auth-card glass-panel">
+                <div class="auth-header">
+                    <div class="logo">
+                        <i data-lucide="music-4" class="logo-icon"></i>
+                        <span>Musically</span>
+                    </div>
+                    <p class="auth-subtitle">뮤지컬 제작자를 위한 관객 분석 플랫폼</p>
+                </div>
+
+                <!-- Toggle Tabs -->
+                <div class="auth-tabs">
+                    <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">로그인</button>
+                    <button id="tab-signup" class="auth-tab" onclick="switchAuthTab('signup')">회원가입</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="login-email">이메일 주소</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="mail" class="input-icon"></i>
+                            <input type="email" id="login-email" required placeholder="name@example.com">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">비밀번호</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="lock" class="input-icon"></i>
+                            <input type="password" id="login-password" required placeholder="비밀번호 입력">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary auth-submit">로그인하기</button>
+                </form>
+
+                <!-- Signup Form (Hidden initially) -->
+                <form id="signup-form" class="auth-form hidden" onsubmit="handleSignup(event)">
+                    <div class="form-group">
+                        <label for="signup-name">이름 / 회사명</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="user" class="input-icon"></i>
+                            <input type="text" id="signup-name" required placeholder="이름 입력 (예: 홍길동, 오디컴퍼니)">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-email">이메일 주소</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="mail" class="input-icon"></i>
+                            <input type="email" id="signup-email" required placeholder="name@example.com">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password">비밀번호</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="lock" class="input-icon"></i>
+                            <input type="password" id="signup-password" required placeholder="비밀번호 입력">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>사용자 권한</label>
+                        <div class="role-selector">
+                            <label class="role-option">
+                                <input type="radio" name="signup-role" value="fan" checked>
+                                <span class="role-box">
+                                    <i data-lucide="sparkles"></i>
+                                    <span>일반 관객 / 팬</span>
+                                </span>
+                            </label>
+                            <label class="role-option">
+                                <input type="radio" name="signup-role" value="producer">
+                                <span class="role-box">
+                                    <i data-lucide="briefcase"></i>
+                                    <span>제작사 / 프로듀서</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary auth-submit">회원가입 완료</button>
+                </form>
+
+                <!-- Quick Switch Mode for Demo -->
+                <div class="demo-quick-login">
+                    <p class="demo-title">데모용 빠른 로그인</p>
+                    <div class="demo-buttons">
+                        <button class="btn-secondary btn-sm" onclick="quickLogin('fan')">일반 관객으로 시작</button>
+                        <button class="btn-secondary btn-sm" onclick="quickLogin('producer')">프로듀서로 시작</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN PLATFORM LAYOUT (Hidden initially) -->
+        <div id="main-platform" class="hidden">
+            <!-- Sidebar Navigation -->
+            <aside class="sidebar glass-panel">
+                <div class="sidebar-header">
+                    <div class="logo">
+                        <i data-lucide="music-4" class="logo-icon"></i>
+                        <span>Musically</span>
+                    </div>
+                </div>
+
+                <nav class="sidebar-menu">
+                    <!-- Fan Navigation -->
+                    <div id="fan-nav" class="nav-section">
+                        <p class="nav-label">관객 메뉴</p>
+                        <button id="btn-fan-search" class="nav-item active" onclick="navigateTo('fan-search')">
+                            <i data-lucide="search"></i>
+                            <span>작품 탐색</span>
+                        </button>
+                    </div>
+
+                    <!-- Producer Navigation -->
+                    <div id="producer-nav" class="nav-section">
+                        <p class="nav-label">제작자 전용 분석</p>
+                        <button id="btn-prod-dashboard" class="nav-item" onclick="navigateTo('prod-dashboard')">
+                            <i data-lucide="bar-chart-3"></i>
+                            <span>종합 분석 대시보드</span>
+                        </button>
+                        <button id="btn-prod-reviews" class="nav-item" onclick="navigateTo('prod-reviews')">
+                            <i data-lucide="message-square"></i>
+                            <span>관객 피드백 스트림</span>
+                        </button>
+                    </div>
+                </nav>
+
+                <!-- User Profile & Log out -->
+                <div class="sidebar-footer">
+                    <div class="user-badge">
+                        <div class="user-avatar">
+                            <i data-lucide="user" class="avatar-icon"></i>
+                        </div>
+                        <div class="user-info">
+                            <span id="current-user-name" class="user-name">유저 이름</span>
+                            <span id="current-user-role" class="user-role-badge">역할</span>
+                        </div>
+                    </div>
+                    <button class="btn-icon-text logout-btn" onclick="handleLogout()">
+                        <i data-lucide="log-out"></i>
+                        <span>로그아웃</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content Pane -->
+            <main class="content-area">
+                
+                <!-- VIEW 1: FAN - SEARCH MUSICALS -->
+                <section id="view-fan-search" class="content-view">
+                    <header class="view-header">
+                        <div>
+                            <h1>뮤지컬 탐색</h1>
+                            <p class="subtitle">평점과 실시간 관객 분석 통계를 탐색하세요.</p>
+                        </div>
+                        <div class="search-bar-container glass-panel">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="search-input" placeholder="작품명 또는 장르를 검색해 보세요..." oninput="handleSearch()">
+                        </div>
+                    </header>
+
+                    <!-- Filters bar -->
+                    <div class="filters-bar">
+                        <div class="filter-group">
+                            <button class="filter-chip active" onclick="filterGenre('All', this)">전체</button>
+                            <button class="filter-chip" onclick="filterGenre('Drama', this)">드라마/스릴러</button>
+                            <button class="filter-chip" onclick="filterGenre('Fantasy', this)">판타지</button>
+                            <button class="filter-chip" onclick="filterGenre('Comedy', this)">코미디/재즈</button>
+                            <button class="filter-chip" onclick="filterGenre('Biography', this)">역사/시대극</button>
+                        </div>
+                    </div>
+
+                    <!-- Musicals Grid -->
+                    <div id="musicals-grid" class="musicals-grid">
+                        <!-- Filled by JS -->
+                    </div>
+                </section>
+
+                <!-- VIEW 2: MUSICAL DETAIL & ANALYSIS -->
+                <section id="view-musical-detail" class="content-view hidden">
+                    <button class="btn-back" onclick="goBackToSearch()">
+                        <i data-lucide="arrow-left"></i>
+                        <span>목록으로 돌아가기</span>
+                    </button>
+
+                    <div class="detail-layout">
+                        <!-- Left: Info & Synopsis -->
+                        <div class="detail-left-pane">
+                            <div class="detail-hero glass-panel">
+                                <img id="detail-poster" src="" alt="Musical Poster" class="detail-poster">
+                                <div class="detail-main-info">
+                                    <span id="detail-status" class="status-badge">공연중</span>
+                                    <h2 id="detail-title">뮤지컬 제목</h2>
+                                    <p id="detail-genres" class="detail-genres">장르1 • 장르2</p>
+                                    <div class="rating-display">
+                                        <div class="stars-outer">
+                                            <div id="detail-stars-inner" class="stars-inner"></div>
+                                        </div>
+                                        <span id="detail-rating-num" class="rating-number">4.8</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="detail-section glass-panel">
+                                <h3>시놉시스</h3>
+                                <p id="detail-synopsis" class="synopsis-content">
+                                    뮤지컬의 주요 시놉시스 및 줄거리 정보가 여기에 노출됩니다.
+                                </p>
+                            </div>
+
+                            <div class="detail-section glass-panel">
+                                <h3>캐스팅 라인업</h3>
+                                <div id="detail-cast" class="cast-grid">
+                                    <!-- Cast members -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Feedback stats & Reviews List -->
+                        <div class="detail-right-pane">
+                            <!-- Audience Insight card for general users/producers -->
+                            <div class="detail-section glass-panel">
+                                <div class="section-header-inline">
+                                    <h3>관객 분석 하이라이트</h3>
+                                    <span class="pulse-indicator">실시간 분석 중</span>
+                                </div>
+                                <div class="insight-highlights-grid">
+                                    <div class="insight-stat-card">
+                                        <span class="stat-label">긍정 반응률</span>
+                                        <div class="stat-val-container">
+                                            <span id="detail-insight-pos-rate" class="stat-value text-success">0%</span>
+                                            <i data-lucide="trending-up" class="text-success" style="width: 16px;"></i>
+                                        </div>
+                                    </div>
+                                    <div class="insight-stat-card">
+                                        <span class="stat-label">최선호 캐스트</span>
+                                        <span id="detail-insight-fav-actor" class="stat-value text-accent">-</span>
+                                    </div>
+                                </div>
+
+                                <div class="detail-chart-wrapper">
+                                    <canvas id="detail-sentiment-chart"></canvas>
+                                </div>
+
+                                <div class="keyword-cloud-section">
+                                    <span class="insight-subtitle">주요 언급 키워드</span>
+                                    <div id="detail-keywords" class="keyword-tags">
+                                        <!-- Keywords tags -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Review Feed -->
+                            <div class="detail-section glass-panel">
+                                <div class="section-header-inline">
+                                    <h3>관객 한줄평 및 리뷰</h3>
+                                    <button id="btn-open-review-modal" class="btn-primary btn-sm" onclick="openReviewModal()">
+                                        <i data-lucide="pen-tool"></i>
+                                        <span>리뷰 작성하기</span>
+                                    </button>
+                                </div>
+
+                                <div id="detail-reviews-list" class="reviews-feed">
+                                    <!-- Reviews list filled by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 3: PRODUCER - ANALYTICS DASHBOARD -->
+                <section id="view-prod-dashboard" class="content-view hidden">
+                    <header class="view-header">
+                        <div>
+                            <h1>종합 대시보드</h1>
+                            <p class="subtitle">작품별 관객 선호도와 감정 분석 통계를 한눈에 확인하세요.</p>
+                        </div>
+                        <div class="musical-selector-container glass-panel">
+                            <label for="dashboard-musical-select"><i data-lucide="filter" style="width:16px;"></i> 대상 작품</label>
+                            <select id="dashboard-musical-select" onchange="updateDashboard()">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+                    </header>
+
+                    <!-- KPI Cards Grid -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card glass-panel">
+                            <div class="kpi-header">
+                                <span>총 관객 피드백</span>
+                                <i data-lucide="message-square" class="kpi-icon color-blue"></i>
+                            </div>
+                            <span id="kpi-total-reviews" class="kpi-value">0</span>
+                            <span class="kpi-trend text-success"><i data-lucide="arrow-up-right" style="width: 14px;"></i> 실시간 반영됨</span>
+                        </div>
+                        <div class="kpi-card glass-panel">
+                            <div class="kpi-header">
+                                <span>종합 만족도 평점</span>
+                                <i data-lucide="star" class="kpi-icon color-yellow"></i>
+                            </div>
+                            <span id="kpi-avg-rating" class="kpi-value">0.0</span>
+                            <div class="kpi-stars-container">
+                                <div class="stars-outer"><div id="kpi-stars-inner" class="stars-inner"></div></div>
+                            </div>
+                        </div>
+                        <div class="kpi-card glass-panel">
+                            <div class="kpi-header">
+                                <span>감정 순추천 지수 (NPS)</span>
+                                <i data-lucide="thumbs-up" class="kpi-icon color-green"></i>
+                            </div>
+                            <span id="kpi-sentiment-score" class="kpi-value">0%</span>
+                            <span class="kpi-trend text-success"><i data-lucide="arrow-up-right" style="width: 14px;"></i> 긍정 비율 우세</span>
+                        </div>
+                        <div class="kpi-card glass-panel">
+                            <div class="kpi-header">
+                                <span>가장 핫한 키워드</span>
+                                <i data-lucide="sparkles" class="kpi-icon color-purple"></i>
+                            </div>
+                            <span id="kpi-top-keyword" class="kpi-value font-korean">-</span>
+                            <span class="kpi-trend text-accent">언급 빈도 최상위</span>
+                        </div>
+                    </div>
+
+                    <!-- Charts Section 1 -->
+                    <div class="charts-row">
+                        <div class="chart-card glass-panel flex-3">
+                            <div class="chart-header">
+                                <h3>피드백 트렌드 추이 (주별)</h3>
+                                <p class="chart-subtitle">시간 경과에 따른 긍정/부정 피드백 추이</p>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-trends"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card glass-panel flex-2">
+                            <div class="chart-header">
+                                <h3>관객 감정 점유율</h3>
+                                <p class="chart-subtitle">전체 리뷰의 감정 비율 (긍정/중립/부정)</p>
+                            </div>
+                            <div class="chart-container-doughnut">
+                                <canvas id="chart-sentiment"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Section 2 -->
+                    <div class="charts-row">
+                        <div class="chart-card glass-panel">
+                            <div class="chart-header">
+                                <h3>캐스트 선호도 랭킹</h3>
+                                <p class="chart-subtitle">관객이 남긴 최선호 배우 득표 분석</p>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-actors"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card glass-panel">
+                            <div class="chart-header">
+                                <h3>관객 인구통계학적 분포 (Age & Gender)</h3>
+                                <p class="chart-subtitle">리뷰 작성자 성별 및 연령대 크로스 분석</p>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-demographics"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 4: PRODUCER - FEEDBACK STREAM -->
+                <section id="view-prod-reviews" class="content-view hidden">
+                    <header class="view-header">
+                        <div>
+                            <h1>관객 피드백 스트림</h1>
+                            <p class="subtitle">작품에 달린 모든 상세 리뷰를 수집 및 분석하여 필터링합니다.</p>
+                        </div>
+                    </header>
+
+                    <div class="reviews-management-layout">
+                        <!-- Filters Panel -->
+                        <aside class="reviews-filters-sidebar glass-panel">
+                            <h3>리뷰 필터</h3>
+                            <div class="filter-control">
+                                <label for="filter-stream-musical">작품 선택</label>
+                                <select id="filter-stream-musical" onchange="filterReviewsStream()">
+                                    <!-- Options populated by JS -->
+                                </select>
+                            </div>
+                            <div class="filter-control">
+                                <label for="filter-stream-sentiment">AI 감정 진단</label>
+                                <select id="filter-stream-sentiment" onchange="filterReviewsStream()">
+                                    <option value="All">전체 보기</option>
+                                    <option value="Positive">긍정 피드백</option>
+                                    <option value="Neutral">중립 피드백</option>
+                                    <option value="Negative">부정 피드백</option>
+                                </select>
+                            </div>
+                            <div class="filter-control">
+                                <label for="filter-stream-rating">평점 필터</label>
+                                <select id="filter-stream-rating" onchange="filterReviewsStream()">
+                                    <option value="All">전체 평점</option>
+                                    <option value="5">5점 만점</option>
+                                    <option value="4">4점 이상</option>
+                                    <option value="3">3점 이하</option>
+                                </select>
+                            </div>
+                            <div class="stream-stats-summary">
+                                <h4>스트림 통계</h4>
+                                <div class="stream-stat-row">
+                                    <span>필터링된 피드백:</span>
+                                    <strong id="stream-count-filtered">0건</strong>
+                                </div>
+                                <div class="stream-stat-row">
+                                    <span>긍정 비율:</span>
+                                    <strong id="stream-pos-percentage" class="text-success">0%</strong>
+                                </div>
+                            </div>
+                        </aside>
+
+                        <!-- Feedback Feed -->
+                        <div class="reviews-feed-container glass-panel">
+                            <div id="prod-reviews-stream" class="reviews-stream-list">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- REVIEW WRITE MODAL -->
+        <div id="review-modal" class="modal-overlay hidden">
+            <div class="modal-card glass-panel">
+                <div class="modal-header">
+                    <h3>리뷰 및 만족도 작성</h3>
+                    <button class="btn-close-modal" onclick="closeReviewModal()">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <form id="review-form" onsubmit="submitReview(event)">
+                    <input type="hidden" id="review-musical-id">
+                    
+                    <!-- Rating Star Selector -->
+                    <div class="form-group">
+                        <label>작품 만족도 평점</label>
+                        <div class="star-rating-selector">
+                            <input type="radio" id="star5" name="review-rating" value="5" required><label for="star5" title="5 stars"><i data-lucide="star" class="star-icon"></i></label>
+                            <input type="radio" id="star4" name="review-rating" value="4"><label for="star4" title="4 stars"><i data-lucide="star" class="star-icon"></i></label>
+                            <input type="radio" id="star3" name="review-rating" value="3"><label for="star3" title="3 stars"><i data-lucide="star" class="star-icon"></i></label>
+                            <input type="radio" id="star2" name="review-rating" value="2"><label for="star2" title="2 stars"><i data-lucide="star" class="star-icon"></i></label>
+                            <input type="radio" id="star1" name="review-rating" value="1"><label for="star1" title="1 star"><i data-lucide="star" class="star-icon"></i></label>
+                        </div>
+                    </div>
+
+                    <!-- Favorite Cast Selector -->
+                    <div class="form-group">
+                        <label for="review-fav-actor">가장 인상 깊었던 캐스트 (배우)</label>
+                        <select id="review-fav-actor" required>
+                            <!-- Cast options loaded dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Review Text Content -->
+                    <div class="form-group">
+                        <label for="review-content">상세 관람 평 (리뷰)</label>
+                        <textarea id="review-content" rows="4" required placeholder="무대 연출, 배우의 가창력, 넘버 등 디테일한 평을 남겨주시면 제작자의 피드백 분석에 큰 도움이 됩니다."></textarea>
+                    </div>
+
+                    <!-- Demographic Metadata for Demo -->
+                    <div class="demographics-grid">
+                        <div class="form-group">
+                            <label for="review-age">연령대 (분석용)</label>
+                            <select id="review-age" required>
+                                <option value="10s">10대</option>
+                                <option value="20s" selected>20대</option>
+                                <option value="30s">30대</option>
+                                <option value="40s">40대</option>
+                                <option value="50s_above">50대 이상</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="review-gender">성별 (분석용)</label>
+                            <select id="review-gender" required>
+                                <option value="Female" selected>여성</option>
+                                <option value="Male">남성</option>
+                                <option value="Other">기타</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn-secondary" onclick="closeReviewModal()">취소</button>
+                        <button type="submit" class="btn-primary">제출 및 분석하기</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- SIMULATED PRODUCER NOTES MODAL -->
+        <div id="prod-note-modal" class="modal-overlay hidden">
+            <div class="modal-card glass-panel">
+                <div class="modal-header">
+                    <h3>제작자 코멘트 및 액션 노트 작성</h3>
+                    <button class="btn-close-modal" onclick="closeProdNoteModal()">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <form id="prod-note-form" onsubmit="submitProdNote(event)">
+                    <input type="hidden" id="prod-note-review-id">
+                    <div class="form-group">
+                        <label for="prod-note-content">액션 노트 / 피드백 메모</label>
+                        <textarea id="prod-note-content" rows="4" required placeholder="이 관객 피드백에 대해 제작사 내부 회의용 액션 아이템이나 메모를 작성하세요. (예: 음향 밸런스 조정 필요, 배우 캐스팅 스케줄 점검 등)"></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn-secondary" onclick="closeProdNoteModal()">취소</button>
+                        <button type="submit" class="btn-primary">저장하기</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Logic Script -->
+    <script src="app.js"></script>
+</body>
+</html>
